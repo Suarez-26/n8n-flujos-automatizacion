@@ -1,0 +1,244 @@
+{
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "b03fd946-cf7a-42b0-b9c3-631dd332f950",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1104,
+        736
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e-001",
+              "name": "ciudad",
+              "value": "xxxxxxxxxxxxx",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "83f401d8-e59c-41cc-8bf6-a165d184c28b",
+      "name": "Definir Ciudad",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -896,
+        736
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://api.openweathermap.org/data/2.5/weather",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{ $json.ciudad }}"
+            },
+            {
+              "name": "appid",
+              "value": "TU_API_KEY_AQUI"
+            },
+            {
+              "name": "units",
+              "value": "metric"
+            },
+            {
+              "name": "lang",
+              "value": "es"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 5000
+        }
+      },
+      "id": "4db238b2-c37c-40e0-a8c2-239369c56e4e",
+      "name": "API Clima",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -720,
+        736
+      ],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-001",
+              "leftValue": "={{ $json.error }}",
+              "rightValue": "",
+              "operator": {
+                "type": "object",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "6f527c7c-d66b-4218-bc9f-01cafb1e7ad9",
+      "name": "si hubo error",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -560,
+        736
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e-006",
+              "name": "ciudad",
+              "value": "={{ $('Definir Ciudad').item.json.ciudad }}",
+              "type": "string"
+            },
+            {
+              "id": "e-009",
+              "name": "estado",
+              "value": "Error al consultar la API",
+              "type": "string"
+            },
+            {
+              "id": "e-010",
+              "name": "error_detalle",
+              "value": "={{ $json.error.message ?? 'Error desconocido' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "1802de6f-0fef-4fd2-87e9-5e8d24203730",
+      "name": "Error",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -320,
+        624
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e-002",
+              "name": "ciudad",
+              "value": "={{ $json.name }}",
+              "type": "string"
+            },
+            {
+              "id": "e-003",
+              "name": "temperatura",
+              "value": "={{ $json.main.temp }}",
+              "type": "string"
+            },
+            {
+              "id": "e-004",
+              "name": "descripcion",
+              "value": "={{ $json.weather[0].description }}",
+              "type": "string"
+            },
+            {
+              "id": "e-005",
+              "name": "estado",
+              "value": "Datos obtenidos correctamente",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "6a2b6813-8c9e-4d46-afd6-55bcbb6a547d",
+      "name": "Extraer Clima",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -304,
+        864
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Definir Ciudad",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Definir Ciudad": {
+      "main": [
+        [
+          {
+            "node": "API Clima",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API Clima": {
+      "main": [
+        [
+          {
+            "node": "si hubo error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "si hubo error": {
+      "main": [
+        [
+          {
+            "node": "Error",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Extraer Clima",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "a49f45016a26f6cb8da048002e9c5776edacfb195d38b473c36e957235111766"
+  }
+}
