@@ -1,0 +1,252 @@
+{
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "e6c1e807-7255-43eb-b6ba-4afcb16d5a47",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -816,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://api.openweathermap.org/data/2.5/weather",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "Bogota"
+            },
+            {
+              "name": "appid",
+              "value": "ed1e8d2f66fdea26ccf9dabc231c22b2"
+            },
+            {
+              "name": "units",
+              "value": "metric"
+            },
+            {
+              "name": "lang",
+              "value": "es"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5758a08b-40f0-4b55-9b60-111eb4ad3939",
+      "name": "API Clima",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -592,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f-001",
+              "name": "ciudad",
+              "value": "={{ $json.name }}",
+              "type": "string"
+            },
+            {
+              "id": "f-002",
+              "name": "temperatura",
+              "value": "={{ $json.main.temp }}",
+              "type": "number"
+            },
+            {
+              "id": "f-003",
+              "name": "humedad",
+              "value": "={{ $json.main.humidity }}",
+              "type": "number"
+            },
+            {
+              "id": "f-004",
+              "name": "descripcion",
+              "value": "={{ $json.weather[0].description }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "aed371c5-fd30-4300-978b-5c8a394c7de0",
+      "name": "Extraer Datos",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -384,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "cond-001",
+              "leftValue": "={{ $json.humedad }}",
+              "rightValue": 80,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "f91ed8a3-d821-48cd-8155-a7de98182964",
+      "name": "Filtro Humedad Alta",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -160,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f-005",
+              "name": "alerta",
+              "value": "HUMEDAD ALTA",
+              "type": "string"
+            },
+            {
+              "id": "f-006",
+              "name": "mensaje",
+              "value": "={{ 'Humedad en ' + $json.ciudad + ': ' + $json.humedad + '%. Se recomienda llevar paraguas.' }}",
+              "type": "string"
+            },
+            {
+              "id": "f-007",
+              "name": "temperatura",
+              "value": "={{ $json.temperatura }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "1427037e-6758-4aa7-92c3-2008070bd33d",
+      "name": "Resultado - Humedad Alta",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        64,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f-008",
+              "name": "alerta",
+              "value": "CONDICIONES NORMALES",
+              "type": "string"
+            },
+            {
+              "id": "f-009",
+              "name": "mensaje",
+              "value": "={{ 'Humedad en ' + $json.ciudad + ': ' + $json.humedad + '%. Todo bien por ahora.' }}",
+              "type": "string"
+            },
+            {
+              "id": "f-010",
+              "name": "temperatura",
+              "value": "={{ $json.temperatura }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "7dfabc79-965e-4b2e-91cc-fd8e9f5566d3",
+      "name": "Resultado - Normal",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        64,
+        448
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "API Clima",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API Clima": {
+      "main": [
+        [
+          {
+            "node": "Extraer Datos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extraer Datos": {
+      "main": [
+        [
+          {
+            "node": "Filtro Humedad Alta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filtro Humedad Alta": {
+      "main": [
+        [
+          {
+            "node": "Resultado - Humedad Alta",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Resultado - Normal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "a49f45016a26f6cb8da048002e9c5776edacfb195d38b473c36e957235111766"
+  }
+}

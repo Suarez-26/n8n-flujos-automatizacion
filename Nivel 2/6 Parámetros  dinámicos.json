@@ -1,0 +1,154 @@
+{
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "03113a32-029f-46c1-a014-c30c75a87b8d",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        2112,
+        608
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d-001",
+              "name": "ciudad",
+              "value": "Bucaramanga,CO",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "06b5e78c-94e4-43cf-804a-bfa05bc0ef0d",
+      "name": "Definir Ciudad",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2336,
+        608
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://api.openweathermap.org/data/3.0/onecall?lat=...&lon=...&appid=ed1e8d2f66fdea26ccf9dabc231c22b2",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{ $json.ciudad }}"
+            },
+            {
+              "name": "appid",
+              "value": "TU_API_KEY_AQUI"
+            },
+            {
+              "name": "units",
+              "value": "metric"
+            },
+            {
+              "name": "lang",
+              "value": "es"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5c68694b-2b40-4d6f-8794-269c4354a191",
+      "name": "Clima por Ciudad Dinamica",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2560,
+        608
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d-002",
+              "name": "ciudadConsultada",
+              "value": "={{ $json.name }}",
+              "type": "string"
+            },
+            {
+              "id": "d-003",
+              "name": "temperatura",
+              "value": "={{ $json.main.temp }}",
+              "type": "number"
+            },
+            {
+              "id": "d-005",
+              "name": "humedad",
+              "value": "={{ $json.main.humidity }}",
+              "type": "number"
+            },
+            {
+              "id": "d-006",
+              "name": "sensacionTermica",
+              "value": "={{ $json.main.feels_like }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e1573a3b-cd84-464f-aa2b-04bd7900cea6",
+      "name": "Extraer Resultado",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2784,
+        608
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Definir Ciudad",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Definir Ciudad": {
+      "main": [
+        [
+          {
+            "node": "Clima por Ciudad Dinamica",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clima por Ciudad Dinamica": {
+      "main": [
+        [
+          {
+            "node": "Extraer Resultado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "a49f45016a26f6cb8da048002e9c5776edacfb195d38b473c36e957235111766"
+  }
+}
