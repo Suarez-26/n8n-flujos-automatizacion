@@ -1,0 +1,223 @@
+{
+    "name": "My workflow 12",
+    "nodes": [
+      {
+        "parameters": {},
+        "id": "1e14ee8e-3759-4029-93b8-ebdcb8ac7b49",
+        "name": "Manual Trigger",
+        "type": "n8n-nodes-base.manualTrigger",
+        "typeVersion": 1,
+        "position": [
+          80,
+          -240
+        ]
+      },
+      {
+        "parameters": {
+          "url": "https://api.openweathermap.org/data/2.5/weather",
+          "sendQuery": true,
+          "queryParameters": {
+            "parameters": [
+              {
+                "name": "q",
+                "value": "Bucaramanga"
+              },
+              {
+                "name": "appid",
+                "value": "TU_API_KEY_AQUI"
+              },
+              {
+                "name": "units",
+                "value": "metric"
+              },
+              {
+                "name": "lang",
+                "value": "es"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "id": "aa5c7772-0da1-457a-aaf1-846f91fdfe7d",
+        "name": "API Clima",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          304,
+          -240
+        ]
+      },
+      {
+        "parameters": {
+          "assignments": {
+            "assignments": [
+              {
+                "id": "p13-a001",
+                "name": "ciudad",
+                "value": "={{ $json.name }}",
+                "type": "string"
+              },
+              {
+                "id": "p13-a002",
+                "name": "temperatura",
+                "value": "={{ $json.main.temp }}",
+                "type": "number"
+              },
+              {
+                "id": "p13-a003",
+                "name": "descripcion",
+                "value": "={{ $json.weather[0].description }}",
+                "type": "string"
+              },
+              {
+                "id": "p13-a004",
+                "name": "humedad",
+                "value": "={{ $json.main.humidity }}",
+                "type": "number"
+              },
+              {
+                "id": "p13-a005",
+                "name": "viento",
+                "value": "={{ $json.wind.speed }}",
+                "type": "number"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "id": "2e09e1e9-bbe8-44c0-95ec-b8035ba082e4",
+        "name": "Extraer Datos",
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.4,
+        "position": [
+          528,
+          -240
+        ]
+      },
+      {
+        "parameters": {
+          "promptType": "define",
+          "text": "={{ $json.ciudad + ' | Temp: ' + $json.temperatura + '°C | ' + $json.descripcion + ' | Humedad: ' + $json.humedad + '% | Viento: ' + $json.viento + ' m/s' }}",
+          "messages": {
+            "messageValues": [
+              {
+                "message": "Eres un clasificador meteorológico experto. Recibirás datos de clima de una ciudad y debes clasificarlos y analizarlos.\n\nDatos de entrada:\nCiudad: {{ $json.ciudad }}\nTemperatura: {{ $json.temperatura }}°C\nDescripción: {{ $json.descripcion }}\nHumedad: {{ $json.humedad }}%\nViento: {{ $json.viento }} m/s\n\nClasifica el clima según estas categorías:\n- SOLEADO: cielo despejado, sin nubes, temperatura agradable\n- NUBLADO: nubes pero sin lluvia\n- LLUVIOSO: lluvia ligera o moderada\n- TORMENTA: lluvia fuerte, granizo, rayos o viento extremo\n- FRIO_EXTREMO: temperatura menor a 0°C\n- CALOR_EXTREMO: temperatura mayor a 35°C\n- VENTOSO: viento mayor a 10 m/s sin lluvia\n\nNiveles de riesgo:\n- BAJO: condiciones normales, clima agradable\n- MEDIO: condiciones moderadas, precaución recomendada\n- ALTO: condiciones peligrosas, evitar exposición prolongada\n\nResponde ÚNICAMENTE con este JSON exacto (sin markdown, sin texto extra):\n{\"categoria\": \"SOLEADO\", \"nivel_riesgo\": \"BAJO\", \"recomendacion\": \"texto breve de recomendación para el ciudadano\", \"apto_para_salir\": true}\n\nIMPORTANTE:\n- apto_para_salir debe ser booleano true o false, nunca string\n- Si nivel_riesgo es ALTO, apto_para_salir siempre es false\n- La recomendacion debe ser práctica, máximo 15 palabras, en español"
+              }
+            ]
+          },
+          "batching": {}
+        },
+        "id": "fc14f2bf-2900-4a18-b036-dc827c18574c",
+        "name": "LLM Chain - JSON Estructurado",
+        "type": "@n8n/n8n-nodes-langchain.chainLlm",
+        "typeVersion": 1.9,
+        "position": [
+          752,
+          -240
+        ]
+      },
+      {
+        "parameters": {
+          "model": "deepseek/deepseek-chat-v3-0324",
+          "options": {}
+        },
+        "id": "d162c58f-5e32-4fa1-a56f-e05a698332c7",
+        "name": "OpenRouter Chat Model",
+        "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+        "typeVersion": 1,
+        "position": [
+          752,
+          -32
+        ],
+        "credentials": {
+          "openRouterApi": {
+            "id": "duaccgzabJ2oEfmm",
+            "name": "OpenRouter account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "jsCode": "const raw = $input.item.json.text.trim();\n\n\nconst cleaned = raw.replace(/```json/gi, '').replace(/```/g, '').trim();\n\nlet parsed;\ntry {\n  parsed = JSON.parse(cleaned);\n} catch(e) {\n  parsed = {\n    categoria: 'ERROR_PARSE',\n    nivel_riesgo: 'DESCONOCIDO',\n    recomendacion: 'No se pudo parsear la respuesta de la IA',\n    apto_para_salir: false\n  };\n}\n\n// Asegurar que apto_para_salir sea booleano, no string\nif (typeof parsed.apto_para_salir === 'string') {\n  parsed.apto_para_salir = parsed.apto_para_salir.toLowerCase() === 'true';\n}\n\nconst clima = $('Extraer Datos').item.json;\n\nreturn [{\n  json: {\n    ciudad:          clima.ciudad,\n    temperatura:     clima.temperatura,\n    descripcion:     clima.descripcion,\n    humedad:         clima.humedad,\n    viento:          clima.viento,\n    categoria:       parsed.categoria       || 'DESCONOCIDO',\n    nivel_riesgo:    parsed.nivel_riesgo    || 'DESCONOCIDO',\n    recomendacion:   parsed.recomendacion   || 'Sin recomendación',\n    apto_para_salir: parsed.apto_para_salir ?? false,\n    generado_en:     new Date().toISOString()\n  }\n}];"
+        },
+        "id": "eec038f1-c475-436b-b635-63bd782abd40",
+        "name": "JSON de IA",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          1072,
+          -240
+        ]
+      }
+    ],
+    "pinData": {},
+    "connections": {
+      "Manual Trigger": {
+        "main": [
+          [
+            {
+              "node": "API Clima",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "API Clima": {
+        "main": [
+          [
+            {
+              "node": "Extraer Datos",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Extraer Datos": {
+        "main": [
+          [
+            {
+              "node": "LLM Chain - JSON Estructurado",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "LLM Chain - JSON Estructurado": {
+        "main": [
+          [
+            {
+              "node": "JSON de IA",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "OpenRouter Chat Model": {
+        "ai_languageModel": [
+          [
+            {
+              "node": "LLM Chain - JSON Estructurado",
+              "type": "ai_languageModel",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "active": false,
+    "settings": {
+      "executionOrder": "v1",
+      "binaryMode": "separate"
+    },
+    "versionId": "edf69e89-f83a-4ecb-ad0b-1c7c9b904814",
+    "meta": {
+      "templateCredsSetupCompleted": true,
+      "instanceId": "a902d949de0f866e9b3d527d98ccf00cab48e421e8f97c9bd152b01a0c6f4f8f"
+    },
+    "id": "lYstQkGpa7nNh1jO",
+    "tags": []
+  }

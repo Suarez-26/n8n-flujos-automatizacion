@@ -1,0 +1,247 @@
+{
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "be3582fd-1383-4818-be04-7b86d39e57f1",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        272,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://api.openweathermap.org/data/2.5/weather",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "Bucaramanga"
+            },
+            {
+              "name": "appid",
+              "value": "TU_API_KEY_AQUI"
+            },
+            {
+              "name": "units",
+              "value": "metric"
+            },
+            {
+              "name": "lang",
+              "value": "es"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "4a0a19f9-9acb-47e5-8293-991b59d309e8",
+      "name": "API Clima",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        224,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "p12-a001",
+              "name": "ciudad",
+              "value": "={{ $json.name }}",
+              "type": "string"
+            },
+            {
+              "id": "p12-a002",
+              "name": "temperatura",
+              "value": "={{ $json.main.temp }}",
+              "type": "number"
+            },
+            {
+              "id": "p12-a003",
+              "name": "descripcion",
+              "value": "={{ $json.weather[0].description }}",
+              "type": "string"
+            },
+            {
+              "id": "p12-a004",
+              "name": "humedad",
+              "value": "={{ $json.main.humidity }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "91c2dd12-a978-41f3-b3f2-2674d916023c",
+      "name": "Extraer Datos",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        32,
+        -32
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.ciudad + ' | Temp: ' + $json.temperatura + '°C | ' + $json.descripcion + ' | Humedad: ' + $json.humedad + '%' }}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "Eres un clasificador de condiciones climáticas. Recibes datos del clima y debes devolver un análisis estructurado en JSON.\n\nDatos recibidos:\nCiudad: {{ $json.ciudad }}\nTemperatura: {{ $json.temperatura }}°C\nDescripción: {{ $json.descripcion }}\nHumedad: {{ $json.humedad }}%\n\nClasifica el clima usando EXACTAMENTE una de estas categorías:\n- AGRADABLE → temperatura entre 18°C y 28°C, sin lluvia\n- CALUROSO → temperatura entre 28°C y 35°C\n- CALOR_EXTREMO → temperatura mayor a 35°C\n- FRIO → temperatura entre 5°C y 18°C\n- FRIO_EXTREMO → temperatura menor a 5°C\n- LLUVIOSO → descripción contiene lluvia o llovizna\n- TORMENTOSO → descripción contiene tormenta, granizo o truenos\n- NUBLADO → nubes sin lluvia\n\nSentimiento general del clima (para el ciudadano):\n- POSITIVO → agradable, soleado, fresco\n- NEUTRO → nublado, leve variación\n- NEGATIVO → lluvia, frío extremo, calor extremo, tormenta\n\nResponde ÚNICAMENTE con este JSON exacto, sin markdown, sin texto extra:\n{\"categoria\": \"AGRADABLE\", \"sentimiento\": \"POSITIVO\", \"resumen\": \"frase corta describiendo el clima en español, máximo 12 palabras\", \"recomendacion\": \"consejo práctico breve para el ciudadano, máximo 12 palabras\"}\n\nIMPORTANTE: responde solo con el JSON, sin ningún texto antes ni después."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "id": "871ee1e1-cf68-4568-a414-61259ac226f3",
+      "name": "LLM Chain - Clasificar",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        416,
+        -48
+      ]
+    },
+    {
+      "parameters": {
+        "model": "deepseek/deepseek-chat-v3-0324",
+        "options": {}
+      },
+      "id": "2922f995-31e4-455a-b033-ed0d5e6213bd",
+      "name": "OpenRouter Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        16,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "p12-a005",
+              "name": "ciudad",
+              "value": "={{ $('Extraer Datos').item.json.ciudad }}",
+              "type": "string"
+            },
+            {
+              "id": "p12-a006",
+              "name": "temperatura",
+              "value": "={{ $('Extraer Datos').item.json.temperatura }}",
+              "type": "number"
+            },
+            {
+              "id": "p12-a007",
+              "name": "descripcion",
+              "value": "={{ $('Extraer Datos').item.json.descripcion }}",
+              "type": "string"
+            },
+            {
+              "id": "p12-a008",
+              "name": "categoria_ia",
+              "value": "={{ (() => { const raw = $json.text.trim().replace(/```json/gi,'').replace(/```/g,'').trim(); try { return JSON.parse(raw).categoria || 'DESCONOCIDO'; } catch(e) { return 'ERROR_PARSE'; } })() }}",
+              "type": "string"
+            },
+            {
+              "id": "p12-a009",
+              "name": "sentimiento",
+              "value": "={{ (() => { const raw = $json.text.trim().replace(/```json/gi,'').replace(/```/g,'').trim(); try { return JSON.parse(raw).sentimiento || 'NEUTRO'; } catch(e) { return 'NEUTRO'; } })() }}",
+              "type": "string"
+            },
+            {
+              "id": "p12-a010",
+              "name": "resumen",
+              "value": "={{ (() => { const raw = $json.text.trim().replace(/```json/gi,'').replace(/```/g,'').trim(); try { return JSON.parse(raw).resumen || 'Sin resumen'; } catch(e) { return 'Sin resumen'; } })() }}",
+              "type": "string"
+            },
+            {
+              "id": "p12-a011",
+              "name": "recomendacion",
+              "value": "={{ (() => { const raw = $json.text.trim().replace(/```json/gi,'').replace(/```/g,'').trim(); try { return JSON.parse(raw).recomendacion || 'Sin recomendación'; } catch(e) { return 'Sin recomendación'; } })() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "3841f7af-6efc-4f8e-b5df-0b332a83d804",
+      "name": "Objeto Clasificado",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        448,
+        112
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "API Clima",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API Clima": {
+      "main": [
+        [
+          {
+            "node": "Extraer Datos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extraer Datos": {
+      "main": [
+        [
+          {
+            "node": "LLM Chain - Clasificar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LLM Chain - Clasificar": {
+      "main": [
+        [
+          {
+            "node": "Objeto Clasificado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "LLM Chain - Clasificar",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "instanceId": "a49f45016a26f6cb8da048002e9c5776edacfb195d38b473c36e957235111766"
+  }
+}

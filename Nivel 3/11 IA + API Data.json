@@ -1,0 +1,207 @@
+{
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "d86fe86b-983c-48ae-bef0-be9c0c60e900",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -624,
+        1152
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://news.google.com/rss/search?q=tecnologia&hl=es&gl=CO&ceid=CO:es",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "country",
+              "value": "co"
+            },
+            {
+              "name": "category",
+              "value": "technology"
+            },
+            {
+              "name": "pageSize",
+              "value": "5"
+            },
+            {
+              "name": "apiKey",
+              "value": "TU_API_KEY_AQUI"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "631daadf-5afd-4380-bd20-c2d4b9d38e4c",
+      "name": "HTTP NewsAPI",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        -432,
+        1152
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const res = $input.first().json;\n\nreturn res.articles\n.filter(a => a.title && a.description && a.title !== '[Removed]')\n.map((a, i) => ({\n  json: {\n    id: i + 1,\n    titulo: a.title,\n    descripcion: a.description,\n    contenido: a.description,\n    fuente: a.source?.name,\n    url: a.url,\n    imagen: a.urlToImage,\n    publicado_en: a.publishedAt\n  }\n}));"
+      },
+      "id": "ff755c53-c445-483b-905c-a5d8a262ee87",
+      "name": "Filtrar artículos",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -224,
+        1152
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "643a1848-17ba-4956-a9e7-54bbdd941742",
+      "name": "Split In Batches",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -32,
+        1152
+      ]
+    },
+    {
+      "parameters": {
+        "model": "claude-haiku-4-5",
+        "options": {
+          "temperature": 0.3
+        }
+      },
+      "id": "75e04521-c30e-4ebf-8d38-bfecfde0ce26",
+      "name": "Claude",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1,
+      "position": [
+        -32,
+        1360
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const original = $('Split In Batches').item.json;\nlet raw = $input.first().json.text || '';\nraw = raw.replace(/```json|```/g, '').trim();\n\nlet ia;\ntry { ia = JSON.parse(raw); } catch { ia = { resumen: raw }; }\n\nreturn [{\n  json: {\n    ...original,\n    resumen: ia.resumen || '',\n    puntos_clave: ia.puntos_clave || [],\n    relevancia: ia.relevancia || '',\n    categoria: ia.categoria || 'Otro'\n  }\n}];"
+      },
+      "id": "9d781a38-6f66-4013-86a3-c5360a6bd308",
+      "name": "Parse IA",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -32,
+        1552
+      ]
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "articulos",
+        "options": {}
+      },
+      "id": "bdd04dcb-ee45-436a-b738-9848c53fdd28",
+      "name": "Aggregate",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        176,
+        1552
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.first().json.articulos;\n\nconst cards = items.map(a => `\n<div style=\"border:1px solid #ddd;padding:16px;margin-bottom:16px;border-radius:8px\">\n<h2>${a.titulo}</h2>\n<p>${a.resumen}</p>\n<a href=\"${a.url}\" target=\"_blank\">Leer más</a>\n</div>\n`).join('');\n\nreturn [{ json: { html: `<html><body>${cards}</body></html>` } }];"
+      },
+      "id": "c0673109-3431-49b1-9f55-2324ce9d4418",
+      "name": "HTML",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        384,
+        1552
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "HTTP NewsAPI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP NewsAPI": {
+      "main": [
+        [
+          {
+            "node": "Filtrar artículos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filtrar artículos": {
+      "main": [
+        [
+          {
+            "node": "Split In Batches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split In Batches": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse IA": {
+      "main": [
+        [
+          {
+            "node": "Split In Batches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "a49f45016a26f6cb8da048002e9c5776edacfb195d38b473c36e957235111766"
+  }
+}
