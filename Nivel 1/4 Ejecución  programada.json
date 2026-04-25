@@ -1,0 +1,131 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "seconds",
+              "secondsInterval": 5
+            }
+          ]
+        }
+      },
+      "id": "93b0016f-f139-406f-ad55-3cb9b5569cfd",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -400,
+        -48
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://api.chucknorris.io/jokes/random",
+        "options": {}
+      },
+      "id": "897554e0-77e2-477e-b6e2-9e1cb15ac80b",
+      "name": "HTTP Request",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -176,
+        -48
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first();\nconst chisteOriginal = item.json.value;\nconst chisteUpper = chisteOriginal.toUpperCase();\n\nreturn [\n  {\n    json: {\n      chiste_original: chisteOriginal,\n      chiste_upper: chisteUpper,\n      longitud: chisteOriginal.length,\n      ejecutado_en: new Date().toISOString()\n    }\n  }\n];"
+      },
+      "id": "3365ef51-ca2a-4e1e-a341-9a369943e2ad",
+      "name": "Code",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        48,
+        -48
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "field-001",
+              "name": "chiste_original",
+              "value": "={{ $json.chiste_original }}",
+              "type": "string"
+            },
+            {
+              "id": "field-002",
+              "name": "chiste_upper",
+              "value": "={{ $json.chiste_upper }}",
+              "type": "string"
+            },
+            {
+              "id": "field-003",
+              "name": "longitud",
+              "value": "={{ $json.longitud }}",
+              "type": "number"
+            },
+            {
+              "id": "field-004",
+              "name": "ejecutado_en",
+              "value": "={{ $json.ejecutado_en }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "7f9ab2d6-900b-4a36-964c-d04a918ca394",
+      "name": "Set",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        272,
+        -48
+      ]
+    }
+  ],
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "Set",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "instanceId": "a49f45016a26f6cb8da048002e9c5776edacfb195d38b473c36e957235111766"
+  }
+}

@@ -1,0 +1,89 @@
+{
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "aef963e5-c464-4cc5-8dc6-5491a507aa0d",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        160,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "field-001",
+              "name": "nombre",
+              "value": "Santiago Suarez Hernandez",
+              "type": "string"
+            },
+            {
+              "id": "field-002",
+              "name": "ciudad",
+              "value": "Bucaramanga",
+              "type": "string"
+            },
+            {
+              "id": "field-003",
+              "name": "edad",
+              "value": 18,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "0c2510e3-f4f9-47d6-8e7f-3eeec84f72c1",
+      "name": "Definir Variables",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        384,
+        176
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "c2c58a30-ce30-4322-957a-f904aa0a1325",
+      "name": "Visualizar Resultado",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        608,
+        176
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Definir Variables",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Definir Variables": {
+      "main": [
+        [
+          {
+            "node": "Visualizar Resultado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "instanceId": "a49f45016a26f6cb8da048002e9c5776edacfb195d38b473c36e957235111766"
+  }
+}

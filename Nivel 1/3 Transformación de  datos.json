@@ -1,0 +1,116 @@
+{
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "21888fca-212c-4600-b121-76eda6bd63cb",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        112,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://api.chucknorris.io/jokes/random",
+        "options": {}
+      },
+      "id": "c3b19624-773c-4c4b-aa35-bdd9fdbdb7d9",
+      "name": "HTTP Request",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        336,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first();\nconst chisteOriginal = item.json.value;\nconst chisteUpper = chisteOriginal.toUpperCase();\n\nreturn [\n  {\n    json: {\n      chiste_original: chisteOriginal,\n      chiste_upper: chisteUpper,\n      longitud: chisteOriginal.length\n    }\n  }\n];"
+      },
+      "id": "b79689f9-cb63-43b3-acc3-a71c07bff9cd",
+      "name": "Code",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        560,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "field-001",
+              "name": "chiste_original",
+              "value": "={{ $json.chiste_original }}",
+              "type": "string"
+            },
+            {
+              "id": "field-002",
+              "name": "chiste_upper",
+              "value": "={{ $json.chiste_upper }}",
+              "type": "string"
+            },
+            {
+              "id": "field-003",
+              "name": "longitud",
+              "value": "={{ $json.longitud }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "3c7a5236-adc4-45bd-b2bc-dad66cf96178",
+      "name": "Set",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        784,
+        224
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "Set",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "instanceId": "a49f45016a26f6cb8da048002e9c5776edacfb195d38b473c36e957235111766"
+  }
+}
